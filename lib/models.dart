@@ -219,12 +219,16 @@ class ActiveLoan {
   final DateTime? dueDate;
   final bool overdue;
   final String? extensionStatus;
+  final bool transferPending;
+  final int openIssues;
   ActiveLoan({required this.custodyId, required this.daysLeft, required this.fileCode, required this.fileTitle,
-      required this.location, this.dueDate, required this.overdue, this.extensionStatus});
+      required this.location, this.dueDate, required this.overdue, this.extensionStatus,
+      this.transferPending = false, this.openIssues = 0});
   factory ActiveLoan.fromJson(Map<String, dynamic> j) => ActiveLoan(
         custodyId: _i(j, 'custodyId'), daysLeft: _i(j, 'daysLeft'), fileCode: _s(j, 'fileCode'),
         fileTitle: _s(j, 'fileTitle'), location: _s(j, 'location'), dueDate: _dt(j['dueDate']),
         overdue: j['overdue'] == true, extensionStatus: j['extensionStatus'] as String?,
+        transferPending: j['transferPending'] == true, openIssues: _i(j, 'openIssues'),
       );
 }
 
@@ -393,4 +397,60 @@ class ReturnResult {
         message: _s(j, 'message'), fileCode: _s(j, 'fileCode'), condition: _s(j, 'condition'),
         location: _s(j, 'location'), damageReported: j['damageReported'] == true, wasOverdue: j['wasOverdue'] == true,
       );
+}
+
+// ---------------------------------------------------------------- transfers and problem reports
+
+class Colleague {
+  final int id;
+  final String name;
+  final String? division;
+  Colleague(this.id, this.name, this.division);
+}
+
+class TransferItem {
+  final int id;
+  final String fileCode, fileTitle, fromOfficer, toOfficer, status;
+  final String? note;
+  final DateTime? requestedAt, expiresAt, dueDate;
+  TransferItem({required this.id, required this.fileCode, required this.fileTitle, required this.fromOfficer,
+      required this.toOfficer, required this.status, this.note, this.requestedAt, this.expiresAt, this.dueDate});
+  factory TransferItem.fromJson(Map<String, dynamic> j) => TransferItem(
+        id: _i(j, 'id'), fileCode: _s(j, 'fileCode'), fileTitle: _s(j, 'fileTitle'),
+        fromOfficer: _s(j, 'fromOfficer'), toOfficer: _s(j, 'toOfficer'), status: _s(j, 'status'),
+        note: j['note'] as String?, requestedAt: _dt(j['requestedAt']), expiresAt: _dt(j['expiresAt']),
+        dueDate: _dt(j['dueDate']),
+      );
+}
+
+class TransfersBundle {
+  final List<TransferItem> incoming, outgoing;
+  TransfersBundle(this.incoming, this.outgoing);
+  factory TransfersBundle.fromJson(Map<String, dynamic> j) => TransfersBundle(
+        _list(j['incoming']).map(TransferItem.fromJson).toList(),
+        _list(j['outgoing']).map(TransferItem.fromJson).toList(),
+      );
+}
+
+class IssueItem {
+  final int id;
+  final String fileCode, fileTitle, location, issueType, description, status, reportedBy;
+  final String? resolvedBy, resolutionNote;
+  final DateTime? reportedAt, resolvedAt;
+  IssueItem({required this.id, required this.fileCode, required this.fileTitle, required this.location,
+      required this.issueType, required this.description, required this.status, required this.reportedBy,
+      this.resolvedBy, this.resolutionNote, this.reportedAt, this.resolvedAt});
+  factory IssueItem.fromJson(Map<String, dynamic> j) => IssueItem(
+        id: _i(j, 'id'), fileCode: _s(j, 'fileCode'), fileTitle: _s(j, 'fileTitle'), location: _s(j, 'location'),
+        issueType: _s(j, 'issueType'), description: _s(j, 'description'), status: _s(j, 'status'),
+        reportedBy: _s(j, 'reportedBy'), resolvedBy: j['resolvedBy'] as String?,
+        resolutionNote: j['resolutionNote'] as String?, reportedAt: _dt(j['reportedAt']),
+        resolvedAt: _dt(j['resolvedAt']),
+      );
+}
+
+/// "LOST" -> "Lost", "MISSING_SHEETS" -> "Missing sheets".
+String issueLabel(String type) {
+  final t = type.replaceAll('_', ' ').toLowerCase();
+  return t.isEmpty ? t : '${t[0].toUpperCase()}${t.substring(1)}';
 }

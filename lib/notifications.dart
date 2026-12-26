@@ -93,6 +93,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   IconData _icon(String kind) {
+    if (kind.startsWith('TRANSFER')) return Icons.swap_horiz;
+    if (kind.startsWith('FILE_ISSUE')) return Icons.report_problem_outlined;
     if (kind == 'FILE_HANDED_OVER') return Icons.swap_horiz;
     if (kind == 'FILE_RETURNED') return Icons.keyboard_return;
     if (kind == 'DAMAGE_REPORTED') return Icons.warning_amber_outlined;

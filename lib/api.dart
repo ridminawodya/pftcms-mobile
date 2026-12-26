@@ -170,4 +170,43 @@ class Api {
         if (description != null) 'description': description,
         if (extent != null) 'extent': extent,
       }) as Map<String, dynamic>);
+
+  // ---------------------------------------------------------- officer: transfers and problem reports
+
+  Future<List<Colleague>> colleagues() async => (await _send('GET', '/api/officer/colleagues') as List)
+      .map((e) => Colleague(((e as Map<String, dynamic>)['id'] as num).toInt(), e['name'] as String,
+          e['division'] as String?))
+      .toList();
+
+  Future<TransfersBundle> myTransfers() async =>
+      TransfersBundle.fromJson(await _send('GET', '/api/officer/transfers') as Map<String, dynamic>);
+
+  Future<void> requestTransfer(int custodyId, int toOfficerId, String? note) async =>
+      _send('POST', '/api/officer/transfers', body: {
+        'custodyId': custodyId,
+        'toOfficerId': toOfficerId,
+        if (note != null && note.isNotEmpty) 'note': note,
+      });
+
+  /// action is accept, decline or cancel.
+  Future<void> answerTransfer(int id, String action) async =>
+      _send('POST', '/api/officer/transfers/$id/$action', body: {});
+
+  Future<List<IssueItem>> myIssues() async => (await _send('GET', '/api/officer/issues') as List)
+      .map((e) => IssueItem.fromJson(e as Map<String, dynamic>))
+      .toList();
+
+  /// type is LOST, MISPLACED, DAMAGED or MISSING_SHEETS.
+  Future<void> reportIssue(int custodyId, String type, String description) async =>
+      _send('POST', '/api/officer/issues',
+          body: {'custodyId': custodyId, 'issueType': type, 'description': description});
+
+  // ---------------------------------------------------------- custodian: problem reports
+
+  Future<List<IssueItem>> custodianIssues() async => (await _send('GET', '/api/custodian/issues') as List)
+      .map((e) => IssueItem.fromJson(e as Map<String, dynamic>))
+      .toList();
+
+  Future<void> resolveIssue(int id, String note) async =>
+      _send('POST', '/api/custodian/issues/$id/resolve', body: {'note': note});
 }
